@@ -15,7 +15,6 @@ class SocietyEventCreate(BaseModel):
     venue: str = Field(min_length=1, max_length=150)
     start_time: datetime
     end_time: datetime
-    created_by: int = Field(gt=0)
 
     @model_validator(mode="after")
     def validate_time_range(self):
@@ -35,6 +34,7 @@ class SocietyEventResponse(BaseModel):
     venue: str
     start_time: datetime
     end_time: datetime
-    created_by: int
-    event_status: str
+    created_by_account_id: int | None
+    legacy_created_by_resident_id: int | None
+    event_status: EventStatus
     created_at: datetime

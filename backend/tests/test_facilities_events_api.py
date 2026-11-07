@@ -126,13 +126,14 @@ def test_society_event_crud():
                 "venue": "Community Hall",
                 "start_time": start.isoformat(),
                 "end_time": end.isoformat(),
-                "created_by": resident_id,
             }
 
             created = client.post("/api/v1/society-events", json=payload)
             assert created.status_code == 201
             event_id = created.json()["event_id"]
             assert created.json()["event_status"] == "Planned"
+            assert created.json()["created_by_account_id"] == 1
+            assert created.json()["legacy_created_by_resident_id"] is None
 
             updated = client.put(
                 f"/api/v1/society-events/{event_id}",
@@ -147,6 +148,12 @@ def test_society_event_crud():
             deleted = client.delete(f"/api/v1/society-events/{event_id}")
             assert deleted.status_code == 204
             event_id = None
+
+            spoofed_creator = client.post(
+                "/api/v1/society-events",
+                json={**payload, "created_by": resident_id},
+            )
+            assert spoofed_creator.status_code == 422
 
             invalid_time = client.post(
                 "/api/v1/society-events",

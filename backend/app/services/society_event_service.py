@@ -2,8 +2,16 @@ from psycopg.rows import dict_row
 
 
 EVENT_COLUMNS = """
-    event_id, event_title, description, venue, start_time,
-    end_time, created_by, event_status, created_at
+    event_id,
+    event_title,
+    description,
+    venue,
+    start_time,
+    end_time,
+    created_by_account_id,
+    legacy_created_by_resident_id,
+    event_status,
+    created_at
 """
 
 
@@ -26,19 +34,29 @@ async def get_event(pool, event_id: int):
     async with pool.connection() as conn:
         async with conn.cursor(row_factory=dict_row) as cur:
             await cur.execute(
-                f"SELECT {EVENT_COLUMNS} FROM society_events WHERE event_id = %s",
+                f"""
+                SELECT {EVENT_COLUMNS}
+                FROM society_events
+                WHERE event_id = %s
+                """,
                 (event_id,),
             )
             return await cur.fetchone()
 
 
-async def create_event(pool, data: dict):
+async def create_event(pool, data: dict, account_id: int):
     async with pool.connection() as conn:
         async with conn.cursor(row_factory=dict_row) as cur:
             await cur.execute(
                 """
-                INSERT INTO society_events
-                    (event_title, description, venue, start_time, end_time, created_by)
+                INSERT INTO society_events (
+                    event_title,
+                    description,
+                    venue,
+                    start_time,
+                    end_time,
+                    created_by_account_id
+                )
                 VALUES (%s, %s, %s, %s, %s, %s)
                 RETURNING event_id
                 """,
@@ -48,7 +66,7 @@ async def create_event(pool, data: dict):
                     data["venue"],
                     data["start_time"],
                     data["end_time"],
-                    data["created_by"],
+                    account_id,
                 ),
             )
             event_id = (await cur.fetchone())["event_id"]
@@ -67,7 +85,6 @@ async def update_event(pool, event_id: int, data: dict):
                     venue = %s,
                     start_time = %s,
                     end_time = %s,
-                    created_by = %s,
                     event_status = %s
                 WHERE event_id = %s
                 RETURNING event_id
@@ -78,7 +95,6 @@ async def update_event(pool, event_id: int, data: dict):
                     data["venue"],
                     data["start_time"],
                     data["end_time"],
-                    data["created_by"],
                     data["event_status"],
                     event_id,
                 ),
