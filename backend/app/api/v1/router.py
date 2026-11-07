@@ -9,6 +9,7 @@ from app.api.v1.health import router as health_router
 from app.api.v1.maintenance_bills import router as maintenance_bills_router
 from app.api.v1.payments import router as payments_router
 from app.api.v1.residents import router as residents_router
+from app.api.v1.reports import router as reports_router
 from app.api.v1.security_guards import router as security_guards_router
 from app.api.v1.society_events import router as society_events_router
 from app.api.v1.vendors import router as vendors_router
@@ -25,6 +26,7 @@ for resource_router in (
     security_guards_router,
     maintenance_bills_router,
     payments_router,
+    reports_router,
     complaints_router,
     visitors_router,
     facilities_router,
