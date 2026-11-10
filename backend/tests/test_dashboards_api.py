@@ -64,3 +64,97 @@ def test_dashboard_role_restrictions():
                 )
     finally:
         app.dependency_overrides.pop(get_current_user, None)
+
+
+def test_resident_dashboard_returns_data(monkeypatch):
+    from app.services import dashboard_service
+
+    async def fake_dashboard(pool, resident_id):
+        assert resident_id == 21
+        return {
+            "resident": {"resident_id": 21, "full_name": "Test Resident"},
+            "financials": {"total_bills": 2},
+            "complaints": {"total_complaints": 1},
+            "recent_payments": [],
+            "upcoming_events": [],
+        }
+
+    monkeypatch.setattr(
+        dashboard_service, "get_resident_dashboard", fake_dashboard
+    )
+    set_user("Resident", resident_id=21)
+
+    try:
+        with TestClient(app) as client:
+            response = client.get("/api/v1/dashboards/resident")
+
+        assert response.status_code == 200
+        assert response.json()["resident"]["resident_id"] == 21
+    finally:
+        app.dependency_overrides.pop(get_current_user, None)
+
+
+def test_security_dashboard_returns_data(monkeypatch):
+    from app.services import dashboard_service
+
+    async def fake_dashboard(pool, guard_id):
+        assert guard_id == 31
+        return {
+            "guard": {"guard_id": 31, "full_name": "Test Guard"},
+            "statistics": {"visitors_today": 4},
+            "recent_visitors": [],
+        }
+
+    monkeypatch.setattr(
+        dashboard_service, "get_security_dashboard", fake_dashboard
+    )
+    set_user("Security", guard_id=31)
+
+    try:
+        with TestClient(app) as client:
+            response = client.get("/api/v1/dashboards/security")
+
+        assert response.status_code == 200
+        assert response.json()["guard"]["guard_id"] == 31
+    finally:
+        app.dependency_overrides.pop(get_current_user, None)
+
+
+def test_resident_dashboard_returns_404_for_missing_profile(monkeypatch):
+    from app.services import dashboard_service
+
+    async def fake_dashboard(pool, resident_id):
+        return None
+
+    monkeypatch.setattr(
+        dashboard_service, "get_resident_dashboard", fake_dashboard
+    )
+    set_user("Resident", resident_id=999999)
+
+    try:
+        with TestClient(app) as client:
+            response = client.get("/api/v1/dashboards/resident")
+
+        assert response.status_code == 404
+    finally:
+        app.dependency_overrides.pop(get_current_user, None)
+
+
+def test_security_dashboard_returns_404_for_missing_profile(monkeypatch):
+    from app.services import dashboard_service
+
+    async def fake_dashboard(pool, guard_id):
+        return None
+
+    monkeypatch.setattr(
+        dashboard_service, "get_security_dashboard", fake_dashboard
+    )
+    set_user("Security", guard_id=999999)
+
+    try:
+        with TestClient(app) as client:
+            response = client.get("/api/v1/dashboards/security")
+
+        assert response.status_code == 404
+    finally:
+        app.dependency_overrides.pop(get_current_user, None)
