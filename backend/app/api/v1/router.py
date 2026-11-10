@@ -1,6 +1,7 @@
 from fastapi import APIRouter
 
 from app.api.v1.auth import router as auth_router
+from app.api.v1.audit_logs import router as audit_logs_router
 from app.api.v1.apartments import router as apartments_router
 from app.api.v1.complaints import router as complaints_router
 from app.api.v1.dashboards import router as dashboards_router
@@ -21,6 +22,7 @@ api_router = APIRouter()
 for resource_router in (
     health_router,
     auth_router,
+    audit_logs_router,
     dashboards_router,
     apartments_router,
     residents_router,

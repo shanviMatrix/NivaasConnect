@@ -81,3 +81,37 @@ def test_payment_status_trigger_exists():
                 """
             )
             assert cur.fetchone()[0]
+
+
+def test_audit_triggers_cover_all_business_tables():
+    expected_tables = {
+        "apartments",
+        "residents",
+        "vendors",
+        "security_guards",
+        "maintenance_bills",
+        "payments",
+        "complaints",
+        "visitor_logs",
+        "facilities",
+        "facility_bookings",
+        "society_events",
+        "user_accounts",
+    }
+
+    with psycopg.connect(settings.database_conninfo) as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT c.relname
+                FROM pg_trigger t
+                JOIN pg_class c ON c.oid = t.tgrelid
+                JOIN pg_namespace n ON n.oid = c.relnamespace
+                WHERE t.tgname = 'trg_audit_changes'
+                  AND n.nspname = 'public'
+                  AND NOT t.tgisinternal
+                """
+            )
+            actual_tables = {row[0] for row in cur.fetchall()}
+
+    assert actual_tables == expected_tables
