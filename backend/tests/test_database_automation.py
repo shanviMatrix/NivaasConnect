@@ -145,7 +145,7 @@ def test_user_account_audit_never_stores_password_hash():
                 ORDER BY audit_id DESC
                 LIMIT 1
                 """,
-                (account_id,),
+                (str(account_id),),
             )
             result = cur.fetchone()
             assert result is not None
