@@ -115,3 +115,48 @@ def test_audit_triggers_cover_all_business_tables():
             actual_tables = {row[0] for row in cur.fetchall()}
 
     assert actual_tables == expected_tables
+
+
+def test_user_account_audit_never_stores_password_hash():
+    import uuid
+
+    username = f"audit_redaction_{uuid.uuid4().hex[:12]}"
+    dummy_hash = "THIS_MUST_NEVER_APPEAR_IN_AUDIT_LOG"
+
+    with psycopg.connect(settings.database_conninfo) as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                INSERT INTO user_accounts (username, password_hash, role)
+                VALUES (%s, %s, 'Admin')
+                RETURNING account_id
+                """,
+                (username, dummy_hash),
+            )
+            account_id = cur.fetchone()[0]
+
+            cur.execute(
+                """
+                SELECT old_data, new_data
+                FROM audit_logs
+                WHERE table_name = 'user_accounts'
+                  AND record_id = %s
+                  AND operation = 'INSERT'
+                ORDER BY audit_id DESC
+                LIMIT 1
+                """,
+                (account_id,),
+            )
+            result = cur.fetchone()
+            assert result is not None
+
+            old_data, new_data = result
+            assert "password_hash" not in (old_data or {})
+            assert "password_hash" not in (new_data or {})
+            assert dummy_hash not in str(old_data)
+            assert dummy_hash not in str(new_data)
+
+            cur.execute(
+                "DELETE FROM user_accounts WHERE account_id = %s",
+                (account_id,),
+            )
