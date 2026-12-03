@@ -172,38 +172,31 @@ async def review_registration(
                 if await cursor.fetchone():
                     raise HTTPException(409, "This resident already has an account.")
 
-                await cursor.execute(
-                    "SELECT COALESCE(MAX(resident_id), 0) + 1 AS new_id FROM residents"
-                )
-                resident_id = (await cursor.fetchone())["new_id"]
-
+                # IDs are identity columns: let the database assign them.
                 await cursor.execute("""
                     INSERT INTO residents
-                        (resident_id, full_name, email, phone, apartment_id)
-                    VALUES (%s, %s, %s, %s, %s)
+                        (full_name, email, phone, apartment_id)
+                    VALUES (%s, %s, %s, %s)
+                    RETURNING resident_id
                 """, (
-                    resident_id,
                     registration["full_name"],
                     registration["email"],
                     registration["phone"],
                     registration["apartment_id"],
                 ))
-
-                await cursor.execute(
-                    "SELECT COALESCE(MAX(account_id), 0) + 1 AS new_id FROM user_accounts"
-                )
-                account_id = (await cursor.fetchone())["new_id"]
+                resident_id = (await cursor.fetchone())["resident_id"]
 
                 await cursor.execute("""
                     INSERT INTO user_accounts
-                        (account_id, username, password_hash, role, resident_id)
-                    VALUES (%s, %s, %s, 'Resident', %s)
+                        (username, password_hash, role, resident_id)
+                    VALUES (%s, %s, 'Resident', %s)
+                    RETURNING account_id
                 """, (
-                    account_id,
                     registration["username"],
                     registration["password_hash"],
                     resident_id,
                 ))
+                account_id = (await cursor.fetchone())["account_id"]
 
                 await cursor.execute("""
                     UPDATE resident_registration_requests
