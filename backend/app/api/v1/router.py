@@ -12,6 +12,7 @@ from app.api.v1.maintenance_bills import router as maintenance_bills_router
 from app.api.v1.payments import router as payments_router
 from app.api.v1.residents import router as residents_router
 from app.api.v1.reports import router as reports_router
+from app.api.v1.registrations import router as registrations_router
 from app.api.v1.security_guards import router as security_guards_router
 from app.api.v1.society_events import router as society_events_router
 from app.api.v1.vendors import router as vendors_router
@@ -22,6 +23,7 @@ api_router = APIRouter()
 for resource_router in (
     health_router,
     auth_router,
+    registrations_router,
     audit_logs_router,
     dashboards_router,
     apartments_router,

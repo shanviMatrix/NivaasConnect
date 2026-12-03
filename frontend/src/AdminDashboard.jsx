@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import AdminPages, { pageData } from './AdminPages.jsx'
+import RegistrationRequests from './RegistrationRequests.jsx'
 import './AdminDashboard.css'
 import {
   LayoutDashboard,
@@ -85,7 +86,8 @@ const pendingPayments = (records['Payments'] || []).filter(
     { label: 'Visitor Logs', icon: Car },
     { label: 'Facilities', icon: Activity },
     { label: 'Facility Bookings', icon: CalendarDays },
-    { label: 'Society Events', icon: Megaphone }
+    { label: 'Society Events', icon: Megaphone },
+    { label: 'Registration Requests', icon: Users }
   ]
   const complaints = (records['Complaints'] || []).map(row => ({
   id: row[0],
@@ -320,7 +322,7 @@ const collection = ['Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov'].map(month => {
           </div>
         </header>
         
-        {activePage === 'Dashboard' ? (
+        {activePage === 'Registration Requests' ? <RegistrationRequests /> : activePage === 'Dashboard' ? (
   <>
     {/* WELCOME */}
     <section className="admin-welcome">

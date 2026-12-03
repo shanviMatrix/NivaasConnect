@@ -73,6 +73,7 @@ function App() {
 
   if (showAdminDashboard) {
     return <AdminDashboard onLogout={() => {
+      localStorage.removeItem('nivaas_access_token')
       setShowAdminDashboard(false)
       setShowLogin(true)
     }} />
@@ -80,6 +81,7 @@ function App() {
 
   if (showSecurityDashboard) {
     return <SecurityDashboard onLogout={() => {
+      localStorage.removeItem('nivaas_access_token')
       setShowSecurityDashboard(false)
       setShowLogin(true)
     }} />
@@ -87,6 +89,7 @@ function App() {
 
   if (showResidentDashboard) {
     return <ResidentDashboard onLogout={() => {
+      localStorage.removeItem('nivaas_access_token')
       setShowResidentDashboard(false)
       setShowLogin(true)
     }} />
@@ -96,12 +99,12 @@ function App() {
     return (
       <Login
         onBack={() => setShowLogin(false)}
-        onLogin={(role) => {
+        onLogin={(user) => {
           setShowLogin(false)
 
-          if (role === 'Admin') setShowAdminDashboard(true)
-          else if (role === 'Resident') setShowResidentDashboard(true)
-          else if (role === 'Security Guard') setShowSecurityDashboard(true)
+          if (user.role === 'Admin') setShowAdminDashboard(true)
+          else if (user.role === 'Resident') setShowResidentDashboard(true)
+          else if (user.role === 'Security') setShowSecurityDashboard(true)
         }}
       />
     )
