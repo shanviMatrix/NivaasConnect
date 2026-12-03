@@ -1,5 +1,8 @@
 import { useState } from 'react'
-import AdminPages, { pageData } from './AdminPages.jsx'
+import { Navigate, useNavigate, useParams } from 'react-router'
+import { PATHS, toSlug } from '../../routes/paths'
+import AdminPages from './AdminPages.jsx'
+import { pageData } from './adminPageData.js'
 import RegistrationRequests from './RegistrationRequests.jsx'
 import './AdminDashboard.css'
 import {
@@ -28,8 +31,19 @@ import {
   Activity
 } from 'lucide-react'
 
+// Every sidebar page. Each one has a URL: /admin or /admin/<slug>.
+const SECTION_LABELS = ['Dashboard', ...Object.keys(pageData), 'Registration Requests']
+
 function AdminDashboard({ onLogout }) {
-    const [activePage, setActivePage] = useState('Dashboard')
+    // The open page lives in the URL (e.g. /admin/residents), so refresh and
+    // the browser back button keep the admin on the same page.
+    const { section } = useParams()
+    const navigate = useNavigate()
+    const activePage = section
+      ? SECTION_LABELS.find(label => toSlug(label) === section)
+      : 'Dashboard'
+    const setActivePage = (label) =>
+      navigate(label === 'Dashboard' ? PATHS.ADMIN : `${PATHS.ADMIN}/${toSlug(label)}`)
     const [records, setRecords] = useState(() =>
   Object.fromEntries(
     Object.entries(pageData).map(([pageName, page]) => [
@@ -171,6 +185,9 @@ const collection = ['Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov'].map(month => {
 
   return { month, amount: amount / 1000 }
 })
+
+  // Unknown section in the URL (e.g. /admin/typo): go back to the overview.
+  if (!activePage) return <Navigate to={PATHS.ADMIN} replace />
 
   return (
     <div className="admin-dashboard">

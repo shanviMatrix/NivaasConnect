@@ -20,12 +20,20 @@ async def get_current_user(
         headers={"WWW-Authenticate": "Bearer"},
     )
 
-    if credentials is None:
+    # Browsers send the httpOnly cookie set at login. An Authorization: Bearer
+    # header is still accepted for API tools (Swagger, scripts, tests).
+    token = (
+        credentials.credentials
+        if credentials is not None
+        else request.cookies.get(settings.auth_cookie_name)
+    )
+
+    if not token:
         raise unauthorized
 
     try:
         payload = jwt.decode(
-            credentials.credentials,
+            token,
             settings.jwt_secret,
             algorithms=[settings.jwt_algorithm],
         )

@@ -1,29 +1,27 @@
 import { useEffect, useState } from 'react'
-import { apiRequest } from './api'
+import {
+  fetchRegistrationRequests,
+  reviewRegistrationRequest,
+} from '../../api/registration'
 
 export default function RegistrationRequests() {
   const [requests, setRequests] = useState([])
   const [loading, setLoading] = useState(true)
   const [message, setMessage] = useState('')
 
-  const loadRequests = async () => {
-    try {
-      setRequests(await apiRequest('/registration/requests'))
-    } catch (error) {
-      setMessage(error.message)
-    } finally {
-      setLoading(false)
-    }
-  }
+  const loadRequests = () =>
+    fetchRegistrationRequests()
+      .then(setRequests)
+      .catch(error => setMessage(error.message))
+      .finally(() => setLoading(false))
 
-  useEffect(() => { loadRequests() }, [])
+  useEffect(() => {
+    loadRequests()
+  }, [])
 
   const review = async (id, action) => {
     try {
-      await apiRequest(`/registration/requests/${id}`, {
-        method: 'PATCH',
-        body: JSON.stringify({ action }),
-      })
+      await reviewRegistrationRequest(id, action)
       setMessage(`Request ${action.toLowerCase()} successfully.`)
       await loadRequests()
     } catch (error) {

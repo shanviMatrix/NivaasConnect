@@ -27,10 +27,26 @@ import Complaints from './Complaints'
 import FacilityBooking from './FacilityBooking'
 import ResidentNotices from './ResidentNotices'
 import { useState } from 'react'
+import { Navigate, useNavigate, useParams } from 'react-router'
+import { PATHS, toSlug } from '../../routes/paths'
+
+// Sub-pages with their own URL: /resident/<slug>, e.g. /resident/payments.
+const SECTION_LABELS = ['Payments', 'Complaints', 'Facility Booking', 'Notices']
 
 function ResidentDashboard({ onLogout }) {
-  const [activePage, setActivePage] = useState('Dashboard')
+  // The open page lives in the URL, so refresh and the browser back button
+  // keep the resident on the same page.
+  const { section } = useParams()
+  const navigate = useNavigate()
+  const activePage = section
+    ? SECTION_LABELS.find(label => toSlug(label) === section)
+    : 'Dashboard'
+  const setActivePage = (label) =>
+    navigate(label === 'Dashboard' ? PATHS.RESIDENT : `${PATHS.RESIDENT}/${toSlug(label)}`)
   const [search, setSearch] = useState('')
+
+  // Unknown section in the URL (e.g. /resident/typo): back to the dashboard.
+  if (!activePage) return <Navigate to={PATHS.RESIDENT} replace />
 
   if (activePage === 'Payments') {
     return <Maintenance onBack={() => setActivePage('Dashboard')} />

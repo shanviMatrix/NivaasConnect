@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from psycopg.errors import ForeignKeyViolation, UniqueViolation
 from psycopg.rows import dict_row
 
@@ -11,8 +11,20 @@ from app.schemas.auth import AccountCreate, LoginRequest
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
 
+def _auth_cookie_options() -> dict:
+    # set_cookie and delete_cookie must use the same path/flags, or the
+    # browser treats them as different cookies and logout won't clear it.
+    return {
+        "key": settings.auth_cookie_name,
+        "path": settings.api_v1_prefix,
+        "httponly": True,
+        "secure": settings.auth_cookie_secure,
+        "samesite": settings.auth_cookie_samesite,
+    }
+
+
 @router.post("/login")
-async def login(data: LoginRequest, request: Request):
+async def login(data: LoginRequest, request: Request, response: Response):
     async with request.app.state.db_pool.connection() as connection:
         async with connection.cursor(row_factory=dict_row) as cursor:
             await cursor.execute(
@@ -37,10 +49,18 @@ async def login(data: LoginRequest, request: Request):
             headers={"WWW-Authenticate": "Bearer"},
         )
 
+    expires_in = settings.access_token_expire_minutes * 60
+
+    # The token is only sent as an httpOnly cookie, never in the body, so
+    # browser JavaScript (including any injected script) cannot read it.
+    response.set_cookie(
+        value=create_access_token(account),
+        max_age=expires_in,
+        **_auth_cookie_options(),
+    )
+
     return {
-        "access_token": create_access_token(account),
-        "token_type": "bearer",
-        "expires_in": settings.access_token_expire_minutes * 60,
+        "expires_in": expires_in,
         "user": {
             "account_id": account["account_id"],
             "username": account["username"],
@@ -49,6 +69,12 @@ async def login(data: LoginRequest, request: Request):
             "guard_id": account["guard_id"],
         },
     }
+
+
+@router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
+async def logout(response: Response):
+    # No auth required: clearing a missing or expired cookie is harmless.
+    response.delete_cookie(**_auth_cookie_options())
 
 
 @router.get("/me")

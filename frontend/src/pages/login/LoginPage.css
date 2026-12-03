@@ -502,6 +502,17 @@
   transform: translateX(5px);
 }
 
+.login-page .login-submit-btn:disabled {
+  opacity: .7;
+  cursor: wait;
+  transform: none;
+  box-shadow: none;
+}
+
+.login-page .login-submit-btn:disabled svg {
+  transform: none;
+}
+
 /* MESSAGE */
 
 .login-page .login-message {

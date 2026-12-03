@@ -1,6 +1,4 @@
-
-import { useEffect, useState } from 'react'
-import { apiRequest } from './api'
+import { useState } from 'react'
 import {
   House,
   Users,
@@ -13,96 +11,68 @@ import {
   ArrowLeft,
   ArrowRight
 } from 'lucide-react'
-import './Login.css'
+import { Navigate, useLocation, useNavigate } from 'react-router'
+import { ROLE_LABELS, ROLES } from '../../auth/roles'
+import { useAuth } from '../../auth/useAuth'
+import { getPostLoginPath, PATHS } from '../../routes/paths'
+import { FullPageLoader } from '../../routes/RequireRole'
+import RegistrationForm from './RegistrationForm'
+import './LoginPage.css'
 
-function Login({ onBack, onLogin }) {
-  const [role, setRole] = useState('Resident')
-  const [email, setEmail] = useState('')
+const ROLE_OPTIONS = [
+  { role: ROLES.RESIDENT, icon: House },
+  { role: ROLES.ADMIN, icon: Users },
+  { role: ROLES.SECURITY, icon: ShieldCheck }
+]
+
+// No navigate() after login: once `user` is set, this page redirects itself
+// (see the <Navigate> below), which also covers visiting /login while signed in.
+function LoginPage() {
+  const { user, isCheckingSession, login, sessionMessage } = useAuth()
+  const navigate = useNavigate()
+  const location = useLocation()
+  const [role, setRole] = useState(ROLES.RESIDENT)
+  const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
-  const [message, setMessage] = useState('')
+  const [message, setMessage] = useState(sessionMessage)
+  const [isSubmitting, setIsSubmitting] = useState(false)
   const [showRegistration, setShowRegistration] = useState(false)
-  const [apartments, setApartments] = useState([])
-  const [registration, setRegistration] = useState({
-    full_name: '', email: '', phone: '', apartment_id: '',
-    username: '', password: ''
-  })
-
-  useEffect(() => {
-    apiRequest('/registration/apartments')
-      .then(setApartments)
-      .catch(error => setMessage(error.message))
-  }, [])
-
-  const submitRegistration = async (e) => {
-    e.preventDefault()
-    try {
-      await apiRequest('/registration/requests', {
-        method: 'POST',
-        body: JSON.stringify({
-          ...registration,
-          apartment_id: Number(registration.apartment_id),
-          phone: registration.phone || null
-        })
-      })
-      setMessage('Request submitted! Please wait for Admin approval.')
-      setShowRegistration(false)
-      setRegistration({
-        full_name: '', email: '', phone: '', apartment_id: '',
-        username: '', password: ''
-      })
-    } catch (error) {
-      setMessage(error.message)
-    }
-  }
-
-  const roles = [
-    { name: 'Resident', icon: House },
-    { name: 'Admin', icon: Users },
-    { name: 'Security Guard', icon: ShieldCheck }
-  ]
 
   const handleLogin = async (e) => {
     e.preventDefault()
+    if (isSubmitting) return
 
-    if (!email.trim() || !password.trim()) {
+    if (!username.trim() || !password.trim()) {
       setMessage('Please enter your username and password.')
       return
     }
 
     setMessage('')
+    setIsSubmitting(true)
 
     try {
-      const loginData = await apiRequest('/auth/login', {
-        method: 'POST',
-        body: JSON.stringify({
-          username: email.trim(),
-          password,
-        }),
-      })
-
-      const expectedRole = role === 'Security Guard' ? 'Security' : role
-
-      if (loginData.user.role !== expectedRole) {
-        setMessage(`This account belongs to ${loginData.user.role}, not ${role}.`)
-        return
-      }
-
-      localStorage.setItem('nivaas_access_token', loginData.access_token)
-
-      const currentUser = await apiRequest('/auth/me')
-      onLogin(currentUser)
+      await login(username.trim(), password, { expectedRole: role })
     } catch (error) {
-      localStorage.removeItem('nivaas_access_token')
       setMessage(error.message)
+      setIsSubmitting(false)
     }
+  }
+
+  const goHome = () => navigate(PATHS.HOME)
+
+  // Avoid flashing the form for a user whose session is about to be restored.
+  if (isCheckingSession) return <FullPageLoader />
+
+  if (user) {
+    return <Navigate to={getPostLoginPath(user, location.state?.from)} replace />
   }
 
   return (
     <div className="login-page">
 
       <header className="login-header">
-        <button className="login-brand" onClick={onBack}>
+        <button className="login-brand" onClick={goHome}>
           <span className="login-brand-icon">
             <House size={48} strokeWidth={1.8} />
           </span>
@@ -112,7 +82,7 @@ function Login({ onBack, onLogin }) {
           </span>
         </button>
 
-        <button className="login-back-btn" onClick={onBack}>
+        <button className="login-back-btn" onClick={goHome}>
           <ArrowLeft size={17} />
           Back to Home
         </button>
@@ -180,36 +150,37 @@ function Login({ onBack, onLogin }) {
             <form onSubmit={handleLogin}>
 
               <div className="login-role-selector">
-                {roles.map((item) => {
+                {ROLE_OPTIONS.map((item) => {
                   const Icon = item.icon
 
                   return (
                     <button
-                      key={item.name}
+                      key={item.role}
                       type="button"
                       className={`login-role-option ${
-                        role === item.name ? 'selected' : ''
+                        role === item.role ? 'selected' : ''
                       }`}
-                      onClick={() => setRole(item.name)}
+                      onClick={() => setRole(item.role)}
                     >
                       <Icon size={25} />
-                      <span>{item.name}</span>
+                      <span>{ROLE_LABELS[item.role]}</span>
                     </button>
                   )
                 })}
               </div>
 
-              <label htmlFor="login-email">
+              <label htmlFor="login-username">
                 <Mail size={21} />
                 Username
               </label>
 
               <input
-                id="login-email"
+                id="login-username"
                 type="text"
+                autoComplete="username"
                 placeholder="Enter your username"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
                 required
               />
 
@@ -222,6 +193,7 @@ function Login({ onBack, onLogin }) {
                 <input
                   id="login-password"
                   type={showPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
                   placeholder="Enter your password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
@@ -249,8 +221,12 @@ function Login({ onBack, onLogin }) {
                 </button>
               </div>
 
-              <button type="submit" className="login-submit-btn">
-                <span>Sign In</span>
+              <button
+                type="submit"
+                className="login-submit-btn"
+                disabled={isSubmitting}
+              >
+                <span>{isSubmitting ? 'Signing in…' : 'Sign In'}</span>
                 <ArrowRight size={22} />
               </button>
 
@@ -288,43 +264,12 @@ function Login({ onBack, onLogin }) {
             </button>
 
             {showRegistration && (
-              <form onSubmit={submitRegistration} style={{ marginTop: 20, display: 'grid', gap: 10 }}>
-                <h3>Resident Registration</h3>
-                <input required placeholder="Full name" value={registration.full_name}
-                  onChange={e => setRegistration({...registration, full_name: e.target.value})} />
-                <input required type="email" placeholder="Email address" value={registration.email}
-                  onChange={e => setRegistration({...registration, email: e.target.value})} />
-                <input
-  type="tel"
-  inputMode="numeric"
-  placeholder="10-digit phone number"
-  value={registration.phone}
-  maxLength={10}
-  pattern="[0-9]{10}"
-  title="Enter exactly 10 digits"
-  onChange={e =>
-    setRegistration({
-      ...registration,
-      phone: e.target.value.replace(/\D/g, '').slice(0, 10)
-    })
-  }
-/>
-                <select required value={registration.apartment_id}
-                  onChange={e => setRegistration({...registration, apartment_id: e.target.value})}>
-                  <option value="">Select apartment</option>
-                  {apartments.map(a => (
-                    <option key={a.apartment_id} value={a.apartment_id}>
-                      {a.building_name} - {a.flat_number}
-                    </option>
-                  ))}
-                </select>
-                <input required minLength="3" placeholder="Choose username" value={registration.username}
-                  onChange={e => setRegistration({...registration, username: e.target.value})} />
-                <input required minLength="12" maxLength="128" type="password"
-                  placeholder="Create password (minimum 12 characters)" value={registration.password}
-                  onChange={e => setRegistration({...registration, password: e.target.value})} />
-                <button className="login-submit-btn" type="submit">Submit Registration</button>
-              </form>
+              <RegistrationForm
+                onSubmitted={() => {
+                  setMessage('Request submitted! Please wait for Admin approval.')
+                  setShowRegistration(false)
+                }}
+              />
             )}
 
             <div className="login-secure-note">
@@ -347,4 +292,4 @@ function Login({ onBack, onLogin }) {
   )
 }
 
-export default Login
+export default LoginPage

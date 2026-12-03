@@ -25,17 +25,15 @@ def main():
                 return
 
             data = response.json()
-            token = data["access_token"]
 
+            # The token comes back as an httpOnly cookie, not in the body.
+            # httpx.Client keeps it and sends it on the next request.
             print("\nLOGIN SUCCESSFUL")
-            print("Token received:", bool(token))
-            print("Token type:", data["token_type"])
+            print("Auth cookie received:", "nivaas_access_token" in client.cookies)
+            print("Expires in (seconds):", data["expires_in"])
             print("User:", data["user"])
 
-            profile_response = client.get(
-                f"{BASE_URL}/auth/me",
-                headers={"Authorization": f"Bearer {token}"},
-            )
+            profile_response = client.get(f"{BASE_URL}/auth/me")
 
             print("\nTOKEN VERIFICATION STATUS:", profile_response.status_code)
 

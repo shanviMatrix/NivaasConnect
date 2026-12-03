@@ -1,4 +1,5 @@
 from functools import lru_cache
+from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from psycopg.conninfo import make_conninfo
@@ -18,6 +19,13 @@ class Settings(BaseSettings):
     jwt_secret: str
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 30
+
+    # The access token is sent to browsers as an httpOnly cookie, so page
+    # JavaScript can never read it. Set auth_cookie_secure=true when the API
+    # is served over HTTPS (production). samesite="none" requires secure=true.
+    auth_cookie_name: str = "nivaas_access_token"
+    auth_cookie_secure: bool = False
+    auth_cookie_samesite: Literal["lax", "strict", "none"] = "lax"
 
     cors_origins: list[str] = ["http://localhost:5173"]
 

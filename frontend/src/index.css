@@ -18,3 +18,12 @@ body {
   width: 100%;
   min-height: 100vh;
 }
+
+/* Shown while a saved session is being checked on page load. */
+.app-loading {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  font-family: 'DM Sans', system-ui, sans-serif;
+  color: #3f7b57;
+}
