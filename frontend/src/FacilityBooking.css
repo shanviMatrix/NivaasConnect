@@ -1,0 +1,486 @@
+
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap');
+
+.facility-booking-page {
+  min-height: 100vh;
+  padding: 34px;
+  background: #F9F5ED;
+  color: #34404A;
+  font-family: 'DM Sans', sans-serif;
+}
+
+.fb-header,
+.fb-section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+}
+
+.fb-breadcrumb {
+  color: #87908B;
+  font-size: 12px;
+  margin-bottom: 12px;
+}
+
+.fb-header h1,
+.fb-hero h2,
+.fb-section-heading h2 {
+  font-family: 'Playfair Display', serif;
+}
+
+.fb-header h1 {
+  font-size: 30px;
+  margin: 0 0 7px;
+}
+
+.fb-header p,
+.fb-section-heading p {
+  color: #87908B;
+  font-size: 13px;
+  margin: 0;
+}
+
+.fb-back-button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 17px;
+  border: 1px solid #DFD0B8;
+  border-radius: 10px;
+  background: white;
+  color: #34404A;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.fb-hero {
+  margin: 28px 0;
+  padding: 32px 36px;
+  border-radius: 18px;
+  background: linear-gradient(110deg, #34404A, #53685B);
+  color: white;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.fb-hero svg {
+  color: #DFD0B8;
+}
+
+.fb-eyebrow,
+.fb-section-heading > div > span {
+  color: #D97706;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+}
+
+.fb-hero h2 {
+  font-size: 27px;
+  margin: 10px 0;
+}
+
+.fb-hero p {
+  color: #E1E6DF;
+  font-size: 13px;
+}
+
+.fb-section-heading {
+  margin-bottom: 20px;
+}
+
+.fb-section-heading h2 {
+  font-size: 21px;
+  margin: 5px 0;
+}
+
+.fb-section-heading > small,
+.fb-record-count {
+  color: #87908B;
+  font-size: 12px;
+}
+
+.fb-facility-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.fb-facility-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 20px;
+  background: white;
+  border: 1px solid #E9E2D7;
+  border-radius: 14px;
+  text-align: left;
+  cursor: pointer;
+  color: #34404A;
+  transition: .2s ease;
+}
+
+.fb-facility-card:hover,
+.fb-facility-card.selected {
+  border-color: #D97706;
+  transform: translateY(-2px);
+}
+
+.fb-facility-card.selected {
+  background: #FFF9ED;
+}
+
+.fb-facility-icon {
+  width: 43px;
+  height: 43px;
+  display: grid;
+  place-items: center;
+  background: #F6E8B5;
+  color: #A96A13;
+  border-radius: 12px;
+}
+
+.fb-facility-card strong {
+  font-size: 14px;
+}
+
+.fb-facility-card > span {
+  font-size: 11px;
+  color: #87908B;
+}
+
+.fb-selected-icon {
+  position: absolute;
+  top: 15px;
+  right: 15px;
+  color: #3F7B57;
+}
+
+.fb-content-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(250px, .8fr);
+  gap: 22px;
+  margin-top: 28px;
+}
+
+.fb-form-card,
+.fb-info-card,
+.fb-history-card {
+  background: white;
+  border: 1px solid #E9E2D7;
+  border-radius: 16px;
+  padding: 25px;
+}
+
+.fb-form-card .fb-section-heading > svg {
+  color: #D97706;
+}
+
+.fb-form-card form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 25px;
+}
+
+.fb-form-card label {
+  font-size: 12px;
+  font-weight: 700;
+  margin-top: 8px;
+}
+
+.fb-form-card input,
+.fb-form-card textarea {
+  width: 100%;
+  padding: 12px 13px;
+  border: 1px solid #E5DED2;
+  border-radius: 9px;
+  background: #FDFBF7;
+  color: #34404A;
+  font-family: inherit;
+  font-size: 13px;
+  outline: none;
+}
+
+.fb-form-card input:focus,
+.fb-form-card textarea:focus {
+  border-color: #D97706;
+}
+
+.fb-form-card input[readonly] {
+  background: #F6F2EA;
+}
+
+.fb-time-slots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.fb-time-slots button {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 9px 11px;
+  border: 1px solid #E5DED2;
+  border-radius: 8px;
+  background: white;
+  color: #53605B;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.fb-time-slots button.active {
+  background: #3F7B57;
+  border-color: #3F7B57;
+  color: white;
+}
+
+.fb-submit-button {
+  margin-top: 10px;
+  padding: 14px;
+  background: #3F7B57;
+  color: white;
+  border: none;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.fb-submit-button:hover {
+  background: #315F43;
+}
+
+.fb-message {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+.fb-message.success {
+  background: #EAF5EC;
+  color: #3F7B57;
+}
+
+.fb-message.error {
+  background: #FCEDEA;
+  color: #C74636;
+}
+
+.fb-info-card {
+  background: #F4EFE5;
+}
+
+.fb-info-icon {
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: #DFD0B8;
+  color: #34404A;
+  margin-bottom: 22px;
+}
+
+.fb-info-card > span {
+  color: #A96A13;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+.fb-info-card h3 {
+  font-family: 'Playfair Display', serif;
+  font-size: 23px;
+}
+
+.fb-info-card p {
+  color: #78817C;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.fb-info-point {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 17px 0;
+  font-size: 12px;
+}
+
+.fb-info-point svg {
+  color: #3F7B57;
+  flex-shrink: 0;
+}
+
+.fb-info-note {
+  padding: 13px;
+  margin-top: 25px;
+  border-left: 3px solid #D97706;
+  background: #F9F5ED;
+  color: #78817C;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.fb-history-card {
+  margin-top: 25px;
+}
+
+.fb-booking-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.fb-booking-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 0;
+  border-bottom: 1px solid #F0ECE5;
+}
+
+.fb-booking-icon {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  background: #EAF2EB;
+  color: #3F7B57;
+}
+
+.fb-booking-details {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.fb-booking-details strong {
+  font-size: 13px;
+}
+
+.fb-booking-details span,
+.fb-booking-details small {
+  color: #87908B;
+  font-size: 11px;
+}
+
+.fb-status {
+  padding: 6px 10px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.fb-status.confirmed {
+  color: #3F7B57;
+  background: #EAF5EC;
+}
+
+.fb-status.pending {
+  color: #B7791F;
+  background: #FFF4D8;
+}
+
+.fb-status.cancelled {
+  color: #C74636;
+  background: #FCEDEA;
+}
+
+.fb-cancel-button {
+  border: none;
+  background: transparent;
+  color: #C74636;
+  cursor: pointer;
+}
+
+.fb-empty {
+  text-align: center;
+  padding: 25px;
+  color: #87908B;
+  font-size: 13px;
+}
+
+.fb-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 30px;
+  padding: 18px 0;
+  border-top: 1px solid #E9E2D7;
+  color: #87908B;
+  font-size: 11px;
+}
+
+@media (max-width: 900px) {
+  .fb-facility-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .fb-content-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .facility-booking-page {
+    padding: 18px;
+  }
+
+  .fb-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .fb-header h1 {
+    font-size: 25px;
+  }
+
+  .fb-hero {
+    padding: 23px;
+  }
+
+  .fb-hero h2 {
+    font-size: 22px;
+  }
+
+  .fb-hero > svg {
+    width: 42px;
+  }
+
+  .fb-facility-grid {
+    gap: 10px;
+  }
+
+  .fb-facility-card {
+    padding: 14px;
+  }
+
+  .fb-form-card,
+  .fb-info-card,
+  .fb-history-card {
+    padding: 17px;
+  }
+
+  .fb-booking-item {
+    flex-wrap: wrap;
+  }
+
+  .fb-status {
+    margin-left: auto;
+  }
+
+  .fb-footer {
+    flex-direction: column;
+  }
+}
