@@ -6,6 +6,8 @@ async def get_admin_dashboard(pool):
         SELECT
             (SELECT COUNT(*) FROM apartments) AS total_apartments,
             (SELECT COUNT(*) FROM residents) AS total_residents,
+            (SELECT COUNT(DISTINCT apartment_id) FROM residents)
+                AS occupied_apartments,
             (SELECT COUNT(*) FROM security_guards
              WHERE is_active = TRUE) AS active_guards,
 
@@ -27,6 +29,9 @@ async def get_admin_dashboard(pool):
 
             (SELECT COUNT(*) FROM visitor_logs
              WHERE approval_status = 'Pending') AS pending_visitors,
+            (SELECT COUNT(*) FROM visitor_logs
+             WHERE approval_status = 'Approved'
+               AND exit_time IS NULL) AS visitors_inside,
             (SELECT COUNT(*) FROM visitor_logs
              WHERE entry_time >= CURRENT_DATE
                AND entry_time < CURRENT_DATE + INTERVAL '1 day')

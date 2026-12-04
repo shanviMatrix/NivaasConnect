@@ -1,7 +1,12 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 
 from app.api.dependencies import require_roles
-from app.schemas.visitor import VisitorApprovalUpdate, VisitorCreate, VisitorResponse
+from app.schemas.visitor import (
+    ResidentDirectoryEntry,
+    VisitorApprovalUpdate,
+    VisitorCreate,
+    VisitorResponse,
+)
 from app.services import visitor_service
 
 router = APIRouter(prefix="/visitors", tags=["Visitors"])
@@ -18,6 +23,15 @@ async def list_visitors(
     return await visitor_service.get_visitors(
         request.app.state.db_pool, limit, offset, guard_id
     )
+
+
+# Declared before /{visitor_id}, which would otherwise capture this path.
+@router.get("/resident-directory", response_model=list[ResidentDirectoryEntry])
+async def list_resident_directory(
+    request: Request,
+    user: dict = Depends(require_roles("Admin", "Security")),
+):
+    return await visitor_service.get_resident_directory(request.app.state.db_pool)
 
 
 @router.post("", response_model=VisitorResponse, status_code=201)

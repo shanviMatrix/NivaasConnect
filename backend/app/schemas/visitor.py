@@ -38,6 +38,13 @@ class VisitorApprovalUpdate(BaseModel):
     approval_status: ApprovalStatus
 
 
+class ResidentDirectoryEntry(BaseModel):
+    resident_id: int
+    full_name: str
+    building_name: str
+    flat_number: str
+
+
 class VisitorResponse(BaseModel):
     visitor_id: int
     resident_id: int

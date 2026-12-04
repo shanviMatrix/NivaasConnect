@@ -4,7 +4,7 @@ import {
   reviewRegistrationRequest,
 } from '../../api/registration'
 
-export default function RegistrationRequests() {
+export default function RegistrationRequests({ onReviewed }) {
   const [requests, setRequests] = useState([])
   const [loading, setLoading] = useState(true)
   const [message, setMessage] = useState('')
@@ -24,6 +24,7 @@ export default function RegistrationRequests() {
       await reviewRegistrationRequest(id, action)
       setMessage(`Request ${action.toLowerCase()} successfully.`)
       await loadRequests()
+      onReviewed?.()
     } catch (error) {
       setMessage(error.message)
     }

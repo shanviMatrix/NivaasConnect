@@ -1,4 +1,3 @@
-
 import { useState } from 'react'
 import {
   ArrowLeft,
@@ -16,77 +15,96 @@ import {
   Sparkles,
   Headphones,
   CalendarDays,
-  FileText
+  FileText,
+  Car,
+  Building2
 } from 'lucide-react'
+import { apiPost, fetchAll } from '../../api/resources'
+import { useApiData } from '../../api/useApiData'
+import { formatDate } from '../../utils/format'
 import './Complaints.css'
 
+// Must match the CHECK constraints on the complaints table.
+const CATEGORIES = [
+  'Plumbing', 'Electrical', 'Cleaning', 'Lift',
+  'Parking', 'Security', 'Common Area', 'Other'
+]
+const PRIORITIES = ['Low', 'Medium', 'High', 'Urgent']
+
+const CATEGORY_ICONS = {
+  Plumbing: Droplets,
+  Electrical: Zap,
+  Cleaning: Sparkles,
+  Lift: Wrench,
+  Parking: Car,
+  Security: ShieldCheck,
+  'Common Area': Building2,
+  Other: MessageSquare
+}
+
+// The five database statuses shown as three stages.
+const STAGE = {
+  Open: 'pending',
+  Assigned: 'pending',
+  'In Progress': 'in-progress',
+  Resolved: 'resolved',
+  Closed: 'resolved'
+}
+
+const loadComplaints = () => fetchAll('/complaints')
+
 function Complaints({ onBack }) {
-  const [category, setCategory] = useState('Maintenance')
+  const [category, setCategory] = useState(CATEGORIES[0])
+  const [priority, setPriority] = useState('Medium')
+  const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
-  const [message, setMessage] = useState('')
+  const [message, setMessage] = useState(null)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const { data, error, loading, reload } = useApiData(loadComplaints)
 
-  const [complaints, setComplaints] = useState([
-    {
-      id: 'CMP-1024',
-      title: 'Water leakage in kitchen',
-      category: 'Plumbing',
-      date: '02 Nov 2026',
-      status: 'In Progress'
-    },
-    {
-      id: 'CMP-1018',
-      title: 'Lift not working properly',
-      category: 'Electrical',
-      date: '28 Oct 2026',
-      status: 'Resolved'
-    }
-  ])
+  const complaints = data || []
+  const countStage = stage => complaints.filter(c => STAGE[c.complaint_status] === stage).length
+  const pendingCount = countStage('pending')
+  const progressCount = countStage('in-progress')
+  const resolvedCount = countStage('resolved')
 
-  const pendingCount = complaints.filter(c => c.status === 'Pending').length
-  const progressCount = complaints.filter(c => c.status === 'In Progress').length
-  const resolvedCount = complaints.filter(c => c.status === 'Resolved').length
-
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
+    if (isSubmitting) return
 
-    if (!description.trim()) {
-      setMessage('Please describe your issue before submitting.')
+    if (!title.trim() || !description.trim()) {
+      setMessage({ type: 'error', text: 'Please add a short title and describe your issue.' })
       return
     }
 
-    const newComplaint = {
-      id: `CMP-${Date.now().toString().slice(-5)}`,
-      title: description.trim(),
-      category,
-      date: new Date().toLocaleDateString('en-IN', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric'
-      }),
-      status: 'Pending'
+    setIsSubmitting(true)
+    try {
+      await apiPost('/complaints', {
+        title: title.trim(),
+        description: description.trim(),
+        category,
+        priority
+      })
+      setTitle('')
+      setDescription('')
+      setPriority('Medium')
+      setMessage({ type: 'success', text: 'Your complaint has been submitted successfully.' })
+      await reload()
+    } catch (submitError) {
+      setMessage({ type: 'error', text: submitError.message })
+    } finally {
+      setIsSubmitting(false)
     }
-
-    setComplaints(prev => [newComplaint, ...prev])
-    setDescription('')
-    setMessage('Your complaint has been submitted successfully.')
   }
 
   const getCategoryIcon = (name) => {
-    const icons = {
-      Maintenance: <Wrench size={17} />,
-      Plumbing: <Droplets size={17} />,
-      Electrical: <Zap size={17} />,
-      Security: <ShieldCheck size={17} />,
-      Cleanliness: <Sparkles size={17} />,
-      Other: <MessageSquare size={17} />
-    }
-
-    return icons[name] || <MessageSquare size={17} />
+    const Icon = CATEGORY_ICONS[name] || MessageSquare
+    return <Icon size={17} />
   }
 
   const getStatusIcon = (status) => {
-    if (status === 'Resolved') return <CircleCheck size={13} />
-    if (status === 'In Progress') return <Clock3 size={13} />
+    if (STAGE[status] === 'resolved') return <CircleCheck size={13} />
+    if (STAGE[status] === 'in-progress') return <Clock3 size={13} />
     return <CircleAlert size={13} />
   }
 
@@ -153,7 +171,7 @@ function Complaints({ onBack }) {
             <CircleAlert size={20} />
           </div>
           <div>
-            <span>Pending</span>
+            <span>Open</span>
             <strong>{pendingCount.toString().padStart(2, '0')}</strong>
             <small>Awaiting attention</small>
           </div>
@@ -196,6 +214,24 @@ function Complaints({ onBack }) {
           </div>
 
           <form onSubmit={handleSubmit}>
+            <label htmlFor="complaint-title">Title</label>
+            <div className="complaint-select-wrap">
+              <span><FileText size={17} /></span>
+              <input
+                id="complaint-title"
+                className="complaint-title-input"
+                type="text"
+                maxLength={150}
+                placeholder="e.g. Water leakage in kitchen"
+                value={title}
+                onChange={(e) => {
+                  setTitle(e.target.value)
+                  setMessage(null)
+                }}
+                required
+              />
+            </div>
+
             <label htmlFor="complaint-category">Select a category</label>
 
             <div className="complaint-select-wrap">
@@ -205,12 +241,20 @@ function Complaints({ onBack }) {
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
               >
-                <option>Maintenance</option>
-                <option>Plumbing</option>
-                <option>Electrical</option>
-                <option>Security</option>
-                <option>Cleanliness</option>
-                <option>Other</option>
+                {CATEGORIES.map(item => <option key={item}>{item}</option>)}
+              </select>
+            </div>
+
+            <label htmlFor="complaint-priority">Priority</label>
+
+            <div className="complaint-select-wrap">
+              <span><CircleAlert size={17} /></span>
+              <select
+                id="complaint-priority"
+                value={priority}
+                onChange={(e) => setPriority(e.target.value)}
+              >
+                {PRIORITIES.map(item => <option key={item}>{item}</option>)}
               </select>
             </div>
 
@@ -220,7 +264,7 @@ function Complaints({ onBack }) {
               value={description}
               onChange={(e) => {
                 setDescription(e.target.value)
-                setMessage('')
+                setMessage(null)
               }}
               placeholder="Please provide details about the issue and its location..."
               rows="6"
@@ -232,17 +276,17 @@ function Complaints({ onBack }) {
               <span>{description.length} characters</span>
             </div>
 
-            <button type="submit" className="complaint-submit">
-              Submit Complaint
+            <button type="submit" className="complaint-submit" disabled={isSubmitting}>
+              {isSubmitting ? 'Submitting…' : 'Submit Complaint'}
               <ArrowRight size={17} />
             </button>
 
             {message && (
-              <div className={`complaint-feedback ${message.includes('successfully') ? 'feedback-success' : 'feedback-error'}`}>
-                {message.includes('successfully')
+              <div className={`complaint-feedback ${message.type === 'success' ? 'feedback-success' : 'feedback-error'}`}>
+                {message.type === 'success'
                   ? <CircleCheck size={16} />
                   : <CircleAlert size={16} />}
-                {message}
+                {message.text}
               </div>
             )}
           </form>
@@ -266,8 +310,16 @@ function Complaints({ onBack }) {
           </div>
 
           <div className="complaint-list">
+            {error && (
+              <div className="complaint-feedback feedback-error" role="alert">
+                <CircleAlert size={16} /> {error}
+              </div>
+            )}
+
+            {loading && <p>Loading your complaints…</p>}
+
             {complaints.map((complaint) => (
-              <article className="complaint-item" key={complaint.id}>
+              <article className="complaint-item" key={complaint.complaint_id}>
                 <div className="complaint-item-top">
                   <div className="complaint-item-category">
                     <span className="complaint-category-icon">
@@ -276,28 +328,29 @@ function Complaints({ onBack }) {
                     <span>{complaint.category}</span>
                   </div>
 
-                  <span className={`complaint-status ${complaint.status.toLowerCase().replace(' ', '-')}`}>
-                    {getStatusIcon(complaint.status)}
-                    {complaint.status}
+                  <span className={`complaint-status ${STAGE[complaint.complaint_status] || 'pending'}`}>
+                    {getStatusIcon(complaint.complaint_status)}
+                    {complaint.complaint_status}
                   </span>
                 </div>
 
                 <h3>{complaint.title}</h3>
+                <p className="complaint-description">{complaint.description}</p>
 
                 <div className="complaint-meta">
                   <span>
                     <FileText size={13} />
-                    {complaint.id}
+                    #{complaint.complaint_id} · {complaint.priority} priority
                   </span>
                   <span>
                     <CalendarDays size={13} />
-                    {complaint.date}
+                    {formatDate(complaint.created_at)}
                   </span>
                 </div>
               </article>
             ))}
 
-            {complaints.length === 0 && (
+            {!loading && !error && complaints.length === 0 && (
               <div className="complaint-empty">
                 <ClipboardList size={32} />
                 <h3>No complaints yet</h3>
@@ -309,7 +362,7 @@ function Complaints({ onBack }) {
       </div>
 
       <footer className="complaints-footer">
-        <span>© 2026 NivaasConnect</span>
+        <span>© {new Date().getFullYear()} NivaasConnect</span>
         <span>Community • Care • Together.</span>
       </footer>
     </div>

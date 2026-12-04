@@ -1,4 +1,3 @@
-
 import { useState } from 'react'
 import {
   ArrowLeft,
@@ -9,79 +8,78 @@ import {
   Bell,
   Info,
   PartyPopper,
-  Wrench,
-  ShieldCheck
+  CircleAlert,
+  MapPin
 } from 'lucide-react'
+import { fetchAll } from '../../api/resources'
+import { useApiData } from '../../api/useApiData'
+import { formatDate, formatTime } from '../../utils/format'
 import './ResidentNotices.css'
+
+// There is no separate notices table: society events are what the admin
+// publishes to residents, so they are shown here as notices.
+const loadEvents = () => fetchAll('/society-events')
+
+const isUpcoming = event =>
+  ['Planned', 'Ongoing'].includes(event.event_status) && new Date(event.end_time) >= new Date()
+
+function noticeGroup(event) {
+  if (event.event_status === 'Cancelled') return 'Cancelled'
+  return isUpcoming(event) ? 'Upcoming' : 'Past'
+}
+
+const GROUP_STYLE = {
+  Upcoming: { icon: PartyPopper, color: 'amber' },
+  Past: { icon: CalendarDays, color: 'blue' },
+  Cancelled: { icon: Info, color: 'terracotta' }
+}
 
 function ResidentNotices({ onBack }) {
   const [search, setSearch] = useState('')
   const [activeFilter, setActiveFilter] = useState('All')
+  const { data, error, loading } = useApiData(loadEvents)
 
-  const notices = [
-    {
-      id: 1,
-      category: 'Meeting',
-      title: 'Monthly Society Meeting',
-      description:
-        'All residents are invited to attend the monthly society meeting. Important community updates, maintenance planning and resident suggestions will be discussed.',
-      date: 'November 27, 2026',
-      time: '06:00 PM',
-      author: 'Society Management',
-      pinned: true,
-      icon: PartyPopper,
-      color: 'amber'
-    },
-    {
-      id: 2,
-      category: 'Maintenance',
-      title: 'Scheduled Water Tank Cleaning',
-      description:
-        'Water tank cleaning and maintenance work is scheduled. Residents are requested to store sufficient water in advance.',
-      date: 'November 25, 2026',
-      time: '09:00 AM',
-      author: 'Maintenance Team',
-      pinned: false,
-      icon: Wrench,
-      color: 'blue'
-    },
-    {
-      id: 3,
-      category: 'Security',
-      title: 'Visitor Entry Guidelines',
-      description:
-        'Residents are requested to share visitor details in advance and cooperate with security staff during entry verification.',
-      date: 'November 22, 2026',
-      time: '11:30 AM',
-      author: 'Security Management',
-      pinned: false,
-      icon: ShieldCheck,
-      color: 'green'
-    },
-    {
-      id: 4,
-      category: 'General',
-      title: 'Community Guidelines Reminder',
-      description:
-        'Please maintain cleanliness in common areas and follow society rules to ensure a safe and comfortable environment for everyone.',
-      date: 'November 18, 2026',
-      time: '10:00 AM',
-      author: 'Society Management',
-      pinned: false,
-      icon: Info,
-      color: 'terracotta'
+  // Upcoming events first (soonest at the top), then the rest newest first.
+  const events = data || []
+  const upcoming = events
+    .filter(isUpcoming)
+    .sort((a, b) => new Date(a.start_time) - new Date(b.start_time))
+  const others = events.filter(event => !isUpcoming(event))
+  const nextEventId = upcoming[0]?.event_id
+
+  const notices = [...upcoming, ...others].map(event => {
+    const category = noticeGroup(event)
+    return {
+      id: event.event_id,
+      category,
+      title: event.event_title,
+      description: event.description || 'No further details shared.',
+      date: formatDate(event.start_time),
+      time: `${formatTime(event.start_time)} – ${formatTime(event.end_time)}`,
+      author: event.venue,
+      status: event.event_status,
+      pinned: event.event_id === nextEventId,
+      ...GROUP_STYLE[category]
     }
-  ]
+  })
 
-  const filters = ['All', 'Meeting', 'Maintenance', 'Security', 'General']
+  const filters = ['All', 'Upcoming', 'Past', 'Cancelled']
+
+  const now = new Date()
+  const thisMonthCount = events.filter(event => {
+    const start = new Date(event.start_time)
+    return start.getFullYear() === now.getFullYear() && start.getMonth() === now.getMonth()
+  }).length
 
   const filteredNotices = notices.filter((notice) => {
     const matchesFilter =
       activeFilter === 'All' || notice.category === activeFilter
 
+    const query = search.toLowerCase()
     const matchesSearch =
-      notice.title.toLowerCase().includes(search.toLowerCase()) ||
-      notice.description.toLowerCase().includes(search.toLowerCase())
+      notice.title.toLowerCase().includes(query) ||
+      notice.description.toLowerCase().includes(query) ||
+      notice.author.toLowerCase().includes(query)
 
     return matchesFilter && matchesSearch
   })
@@ -125,16 +123,16 @@ function ResidentNotices({ onBack }) {
 
         <section className="rn-summary">
           <div className="rn-summary-card">
-            <span>Total Notices</span>
-            <strong>{notices.length}</strong>
+            <span>Total Events</span>
+            <strong>{loading ? '…' : notices.length}</strong>
           </div>
           <div className="rn-summary-card">
-            <span>Categories</span>
-            <strong>05</strong>
+            <span>Upcoming</span>
+            <strong>{loading ? '…' : upcoming.length}</strong>
           </div>
           <div className="rn-summary-card">
-            <span>Pinned Notices</span>
-            <strong>{notices.filter(n => n.pinned).length}</strong>
+            <span>This Month</span>
+            <strong>{loading ? '…' : thisMonthCount}</strong>
           </div>
         </section>
 
@@ -142,8 +140,8 @@ function ResidentNotices({ onBack }) {
 
           <div className="rn-section-heading">
             <div>
-              <h2>Latest Announcements</h2>
-              <p>Updates shared by your society management</p>
+              <h2>Society Events &amp; Announcements</h2>
+              <p>Shared by your society management</p>
             </div>
 
             <div className="rn-search">
@@ -170,7 +168,20 @@ function ResidentNotices({ onBack }) {
           </div>
 
           <div className="rn-notice-list">
-            {filteredNotices.length > 0 ? (
+            {error && (
+              <div className="rn-empty" role="alert">
+                <CircleAlert size={30} />
+                <h3>Could not load notices</h3>
+                <p>{error}</p>
+              </div>
+            )}
+
+            {loading ? (
+              <div className="rn-empty">
+                <Bell size={30} />
+                <h3>Loading notices…</h3>
+              </div>
+            ) : error ? null : filteredNotices.length > 0 ? (
               filteredNotices.map((notice) => {
                 const Icon = notice.icon
 
@@ -183,11 +194,11 @@ function ResidentNotices({ onBack }) {
                     <div className="rn-notice-details">
                       <div className="rn-notice-meta">
                         <span className={`rn-category ${notice.color}`}>
-                          {notice.category}
+                          {notice.status}
                         </span>
                         {notice.pinned && (
                           <span className="rn-pinned">
-                            <Pin size={13} /> Pinned
+                            <Pin size={13} /> Next up
                           </span>
                         )}
                       </div>
@@ -198,7 +209,7 @@ function ResidentNotices({ onBack }) {
                       <div className="rn-notice-footer">
                         <span><CalendarDays size={14} /> {notice.date}</span>
                         <span>{notice.time}</span>
-                        <span>{notice.author}</span>
+                        <span><MapPin size={14} /> {notice.author}</span>
                       </div>
                     </div>
                   </article>
@@ -208,7 +219,11 @@ function ResidentNotices({ onBack }) {
               <div className="rn-empty">
                 <Megaphone size={30} />
                 <h3>No notices found</h3>
-                <p>Try changing your search or category filter.</p>
+                <p>
+                  {notices.length === 0
+                    ? 'Society events and announcements will appear here.'
+                    : 'Try changing your search or category filter.'}
+                </p>
               </div>
             )}
           </div>
@@ -216,7 +231,7 @@ function ResidentNotices({ onBack }) {
         </section>
 
         <footer className="rn-footer">
-          <span>© 2026 NivaasConnect</span>
+          <span>© {new Date().getFullYear()} NivaasConnect</span>
           <span>Community · Care · Together</span>
         </footer>
 

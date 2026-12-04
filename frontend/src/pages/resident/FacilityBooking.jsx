@@ -1,5 +1,4 @@
-
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
   ArrowLeft,
   CalendarDays,
@@ -9,88 +8,111 @@ import {
   PartyPopper,
   Building2,
   CheckCircle2,
-  CircleAlert,
-  XCircle
+  CircleAlert
 } from 'lucide-react'
+import { apiPost, fetchAll } from '../../api/resources'
+import { useApiData } from '../../api/useApiData'
+import {
+  formatCurrency,
+  formatDate,
+  formatTime,
+  indexBy,
+  toIsoDateTime
+} from '../../utils/format'
 import './FacilityBooking.css'
 
+// Start times offered for a booking, in 24-hour "HH:MM".
+const TIME_SLOTS = ['07:00', '09:00', '11:00', '13:00', '15:00', '17:00', '19:00']
+const DURATIONS = [1, 2, 3]
+
+const slotLabel = slot => formatTime(`2000-01-01T${slot}:00`)
+
+const facilityIcon = name => {
+  const lower = name.toLowerCase()
+  if (/gym|fitness/.test(lower)) return Dumbbell
+  if (/pool|swim/.test(lower)) return Waves
+  if (/hall|club|room/.test(lower)) return Building2
+  return PartyPopper
+}
+
+const facilityDescription = facility =>
+  [
+    facility.location_description,
+    facility.capacity ? `Up to ${facility.capacity} people` : null,
+    Number(facility.booking_fee) > 0 ? `${formatCurrency(facility.booking_fee)} fee` : 'Free'
+  ]
+    .filter(Boolean)
+    .join(' · ')
+
+// Database booking status -> existing badge style.
+const STATUS_CLASS = {
+  Pending: 'pending',
+  Approved: 'confirmed',
+  Completed: 'confirmed',
+  Rejected: 'cancelled',
+  Cancelled: 'cancelled'
+}
+
+async function loadBookingData() {
+  const [facilities, bookings] = await Promise.all([
+    fetchAll('/facilities'),
+    fetchAll('/facility-bookings')
+  ])
+  return { facilities, bookings }
+}
+
 function FacilityBooking({ onBack }) {
-  const [facility, setFacility] = useState('Community Hall')
+  const [facilityId, setFacilityId] = useState(null)
   const [date, setDate] = useState('')
   const [time, setTime] = useState('')
-  const [purpose, setPurpose] = useState('')
-  const [message, setMessage] = useState('')
+  const [duration, setDuration] = useState(1)
+  const [message, setMessage] = useState(null)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const { data, error, loading, reload } = useApiData(loadBookingData)
 
-  const [bookings, setBookings] = useState([
-    {
-      id: 'FB-1021',
-      facility: 'Gym',
-      date: '2026-11-28',
-      time: '07:00 AM',
-      status: 'Confirmed'
-    },
-    {
-      id: 'FB-1018',
-      facility: 'Community Hall',
-      date: '2026-11-20',
-      time: '05:00 PM',
-      status: 'Pending'
-    }
-  ])
-
-  const facilities = [
-    { name: 'Gym', icon: Dumbbell, description: 'Fitness and workout area' },
-    { name: 'Swimming Pool', icon: Waves, description: 'Swimming and recreation' },
-    { name: 'Community Hall', icon: Building2, description: 'Events and celebrations' },
-    { name: 'Club House', icon: PartyPopper, description: 'Community gatherings' }
-  ]
-
-  const timeSlots = [
-    '07:00 AM',
-    '09:00 AM',
-    '11:00 AM',
-    '01:00 PM',
-    '03:00 PM',
-    '05:00 PM',
-    '07:00 PM'
-  ]
+  const facilities = useMemo(
+    () => (data?.facilities || []).filter(f => f.is_active),
+    [data]
+  )
+  const facilitiesById = useMemo(() => indexBy(data?.facilities, 'facility_id'), [data])
+  const bookings = data?.bookings || []
+  const selectedFacility = facilitiesById[facilityId] || null
 
   const today = new Date().toLocaleDateString('en-CA')
 
-  const handleBooking = (e) => {
+  const handleBooking = async (e) => {
     e.preventDefault()
+    if (isSubmitting) return
 
-    if (!facility || !date || !time) {
-      setMessage('Please select facility, date and time.')
+    if (!selectedFacility || !date || !time) {
+      setMessage({ type: 'error', text: 'Please select facility, date and time.' })
       return
     }
 
-    if (date < today) {
-      setMessage('Please select a future date.')
+    const start = new Date(`${date}T${time}:00`)
+    if (start <= new Date()) {
+      setMessage({ type: 'error', text: 'Please select a time in the future.' })
       return
     }
+    const end = new Date(start.getTime() + duration * 60 * 60 * 1000)
 
-    const newBooking = {
-      id: `FB-${Date.now().toString().slice(-5)}`,
-      facility,
-      date,
-      time,
-      status: 'Pending'
+    setIsSubmitting(true)
+    try {
+      await apiPost('/facility-bookings', {
+        facility_id: selectedFacility.facility_id,
+        start_time: toIsoDateTime(date, time),
+        end_time: end.toISOString()
+      })
+      setMessage({ type: 'success', text: 'Booking request submitted successfully!' })
+      setDate('')
+      setTime('')
+      setDuration(1)
+      await reload()
+    } catch (bookingError) {
+      setMessage({ type: 'error', text: bookingError.message })
+    } finally {
+      setIsSubmitting(false)
     }
-
-    setBookings(prev => [newBooking, ...prev])
-    setMessage('Booking request submitted successfully!')
-    setDate('')
-    setTime('')
-    setPurpose('')
-  }
-
-  const cancelBooking = (id) => {
-    setBookings(prev =>
-      prev.map(item =>
-        item.id === id ? { ...item, status: 'Cancelled' } : item
-      )
-    )
   }
 
   return (
@@ -126,36 +148,44 @@ function FacilityBooking({ onBack }) {
             <span>EXPLORE</span>
             <h2>Available Facilities</h2>
           </div>
-          <small>{facilities.length} Facilities</small>
+          <small>{loading ? 'Loading…' : `${facilities.length} Facilities`}</small>
         </div>
+
+        {error && (
+          <div className="fb-message error" role="alert">
+            <CircleAlert size={17} /> {error}
+          </div>
+        )}
 
         <div className="fb-facility-grid">
           {facilities.map(item => {
-            const Icon = item.icon
+            const Icon = facilityIcon(item.facility_name)
+            const isSelected = facilityId === item.facility_id
 
             return (
               <button
                 type="button"
-                key={item.name}
-                className={`fb-facility-card ${
-                  facility === item.name ? 'selected' : ''
-                }`}
+                key={item.facility_id}
+                className={`fb-facility-card ${isSelected ? 'selected' : ''}`}
                 onClick={() => {
-                  setFacility(item.name)
-                  setMessage('')
+                  setFacilityId(item.facility_id)
+                  setMessage(null)
                 }}
               >
                 <div className="fb-facility-icon">
                   <Icon size={23} />
                 </div>
-                <strong>{item.name}</strong>
-                <span>{item.description}</span>
-                {facility === item.name && (
+                <strong>{item.facility_name}</strong>
+                <span>{facilityDescription(item)}</span>
+                {isSelected && (
                   <CheckCircle2 className="fb-selected-icon" size={18} />
                 )}
               </button>
             )
           })}
+          {!loading && !error && facilities.length === 0 && (
+            <p className="fb-empty">No facilities are open for booking right now.</p>
+          )}
         </div>
       </section>
 
@@ -172,8 +202,12 @@ function FacilityBooking({ onBack }) {
           </div>
 
           <form onSubmit={handleBooking}>
-            <label>Selected Facility</label>
-            <input value={facility} readOnly />
+            <label htmlFor="fb-selected">Selected Facility</label>
+            <input
+              id="fb-selected"
+              value={selectedFacility?.facility_name || 'Choose a facility above'}
+              readOnly
+            />
 
             <label htmlFor="fb-date">Booking Date</label>
             <input
@@ -183,50 +217,53 @@ function FacilityBooking({ onBack }) {
               value={date}
               onChange={e => {
                 setDate(e.target.value)
-                setMessage('')
+                setMessage(null)
               }}
               required
             />
 
-            <label>Available Time Slots</label>
+            <label>Start Time</label>
             <div className="fb-time-slots">
-              {timeSlots.map(slot => (
+              {TIME_SLOTS.map(slot => (
                 <button
                   type="button"
                   key={slot}
                   className={time === slot ? 'active' : ''}
                   onClick={() => {
                     setTime(slot)
-                    setMessage('')
+                    setMessage(null)
                   }}
                 >
                   <Clock3 size={13} />
-                  {slot}
+                  {slotLabel(slot)}
                 </button>
               ))}
             </div>
 
-            <label htmlFor="fb-purpose">Purpose (Optional)</label>
-            <textarea
-              id="fb-purpose"
-              rows="3"
-              placeholder="Tell us briefly about your booking..."
-              value={purpose}
-              onChange={e => setPurpose(e.target.value)}
-            />
+            <label>Duration</label>
+            <div className="fb-time-slots">
+              {DURATIONS.map(hours => (
+                <button
+                  type="button"
+                  key={hours}
+                  className={duration === hours ? 'active' : ''}
+                  onClick={() => setDuration(hours)}
+                >
+                  {hours} {hours === 1 ? 'hour' : 'hours'}
+                </button>
+              ))}
+            </div>
 
-            <button type="submit" className="fb-submit-button">
-              Submit Booking Request
+            <button type="submit" className="fb-submit-button" disabled={isSubmitting}>
+              {isSubmitting ? 'Submitting…' : 'Submit Booking Request'}
             </button>
 
             {message && (
-              <div className={`fb-message ${
-                message.includes('successfully') ? 'success' : 'error'
-              }`}>
-                {message.includes('successfully')
+              <div className={`fb-message ${message.type}`}>
+                {message.type === 'success'
                   ? <CheckCircle2 size={17} />
                   : <CircleAlert size={17} />}
-                {message}
+                {message.text}
               </div>
             )}
           </form>
@@ -256,6 +293,7 @@ function FacilityBooking({ onBack }) {
           </div>
           <div className="fb-info-note">
             Booking requests remain pending until approved by society management.
+            To cancel a booking, contact the society office.
           </div>
         </aside>
       </div>
@@ -265,48 +303,42 @@ function FacilityBooking({ onBack }) {
           <div>
             <span>YOUR ACTIVITY</span>
             <h2>My Bookings</h2>
-            <p>View and manage your facility reservations.</p>
+            <p>Track the status of your facility reservations.</p>
           </div>
           <span className="fb-record-count">{bookings.length} Records</span>
         </div>
 
         <div className="fb-booking-list">
           {bookings.map(item => (
-            <article className="fb-booking-item" key={item.id}>
+            <article className="fb-booking-item" key={item.booking_id}>
               <div className="fb-booking-icon">
                 <CalendarDays size={21} />
               </div>
 
               <div className="fb-booking-details">
-                <strong>{item.facility}</strong>
-                <span>{item.id}</span>
-                <small>{item.date} · {item.time}</small>
+                <strong>
+                  {facilitiesById[item.facility_id]?.facility_name || `Facility #${item.facility_id}`}
+                </strong>
+                <span>#{item.booking_id}</span>
+                <small>
+                  {formatDate(item.start_time)} · {formatTime(item.start_time)} – {formatTime(item.end_time)}
+                </small>
               </div>
 
-              <span className={`fb-status ${item.status.toLowerCase()}`}>
-                {item.status}
+              <span className={`fb-status ${STATUS_CLASS[item.booking_status] || 'pending'}`}>
+                {item.booking_status}
               </span>
-
-              {item.status !== 'Cancelled' && (
-                <button
-                  className="fb-cancel-button"
-                  onClick={() => cancelBooking(item.id)}
-                  title="Cancel booking"
-                >
-                  <XCircle size={17} />
-                </button>
-              )}
             </article>
           ))}
 
-          {bookings.length === 0 && (
+          {!loading && bookings.length === 0 && (
             <p className="fb-empty">No bookings available yet.</p>
           )}
         </div>
       </section>
 
       <footer className="fb-footer">
-        © 2026 NivaasConnect · Community · Care · Together
+        © {new Date().getFullYear()} NivaasConnect · Community · Care · Together
       </footer>
 
     </div>

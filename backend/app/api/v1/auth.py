@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from psycopg.errors import ForeignKeyViolation, UniqueViolation
 from psycopg.rows import dict_row
 
-from app.api.dependencies import get_current_user, require_roles
+from app.api.dependencies import ACCOUNT_IS_ACTIVE_SQL, get_current_user, require_roles
 from app.core.config import settings
 from app.core.security import create_access_token, hash_password, verify_password
 from app.schemas.auth import AccountCreate, LoginRequest
@@ -28,10 +28,11 @@ async def login(data: LoginRequest, request: Request, response: Response):
     async with request.app.state.db_pool.connection() as connection:
         async with connection.cursor(row_factory=dict_row) as cursor:
             await cursor.execute(
-                """
+                f"""
                 SELECT account_id, username, password_hash, role,
-                       resident_id, guard_id, is_active
-                FROM user_accounts
+                       resident_id, ua.guard_id, {ACCOUNT_IS_ACTIVE_SQL}
+                FROM user_accounts ua
+                LEFT JOIN security_guards g ON g.guard_id = ua.guard_id
                 WHERE username = %s
                 """,
                 (data.username.strip(),),

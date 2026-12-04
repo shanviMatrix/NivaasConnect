@@ -8,6 +8,23 @@ VISITOR_COLUMNS = """
 
 
 
+async def get_resident_directory(pool):
+    # Just enough for the gate desk to pick who a visitor is meeting:
+    # no email or phone.
+    async with pool.connection() as connection:
+        async with connection.cursor(row_factory=dict_row) as cursor:
+            await cursor.execute(
+                """
+                SELECT r.resident_id, r.full_name,
+                       a.building_name, a.flat_number
+                FROM residents r
+                JOIN apartments a ON a.apartment_id = r.apartment_id
+                ORDER BY a.building_name, a.flat_number, r.full_name
+                """
+            )
+            return await cursor.fetchall()
+
+
 async def get_visitors(pool, limit: int, offset: int, guard_id: int | None = None):
     async with pool.connection() as connection:
         async with connection.cursor(row_factory=dict_row) as cursor:

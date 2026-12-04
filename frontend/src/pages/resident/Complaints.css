@@ -706,3 +706,32 @@
     flex-direction: column;
   }
 }
+
+/* Live data: title field and description preview */
+
+.complaint-select-wrap .complaint-title-input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--slate);
+  font-family: inherit;
+  font-size: 12px;
+}
+
+.complaint-item .complaint-description {
+  margin: 4px 0 8px;
+  color: #6F7A72;
+  font-size: 12px;
+  line-height: 1.55;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.complaint-submit:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}

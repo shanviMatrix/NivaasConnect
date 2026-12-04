@@ -64,3 +64,23 @@ def test_security_cannot_list_all_guards():
         response = client.get("/api/v1/security-guards")
 
     assert response.status_code == 403
+
+
+def test_security_can_read_resident_directory_without_contact_details():
+    set_test_user("Security")
+
+    with TestClient(app) as client:
+        response = client.get("/api/v1/visitors/resident-directory")
+
+    assert response.status_code == 200
+    for entry in response.json():
+        assert set(entry) == {"resident_id", "full_name", "building_name", "flat_number"}
+
+
+def test_resident_cannot_read_resident_directory():
+    set_test_user("Resident")
+
+    with TestClient(app) as client:
+        response = client.get("/api/v1/visitors/resident-directory")
+
+    assert response.status_code == 403

@@ -847,3 +847,113 @@
   color: #34404A;
   font-weight: 600;
 }
+/* Live data: alerts, wider form fields, refresh */
+
+.admin-section-alert {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+  padding: 13px 16px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.admin-section-alert.success {
+  background: #EDF3EA;
+  color: #3F7B57;
+  border: 1px solid #DFEADD;
+}
+
+.admin-section-alert.error {
+  background: #FBECE8;
+  color: #BB5544;
+  border: 1px solid #F3DAD4;
+}
+
+.admin-section-alert span {
+  flex: 1;
+}
+
+.admin-section-alert button {
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.admin-add-form .admin-add-wide {
+  grid-column: 1 / -1;
+}
+
+.admin-add-form textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 11px 13px;
+  border: 1px solid #DFD0B8;
+  border-radius: 9px;
+  background: #FFFFFF;
+  color: #34404A;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px;
+  resize: vertical;
+  outline: none;
+}
+
+.admin-add-form textarea:focus {
+  border-color: #3F7B57;
+  box-shadow: 0 0 0 3px rgba(63, 123, 87, 0.12);
+}
+
+.admin-add-error {
+  margin: 18px 0 0;
+  padding: 11px 14px;
+  border-radius: 9px;
+  background: #FBECE8;
+  color: #BB5544;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.admin-add-actions button:disabled,
+.admin-section-action:disabled,
+.admin-section-add:disabled,
+.admin-status-select:disabled {
+  opacity: 0.55;
+  cursor: wait;
+  transform: none;
+}
+
+.admin-section-actions-cell {
+  white-space: nowrap;
+}
+
+.admin-section-table-footer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.admin-section-refresh {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  padding: 6px 11px;
+  border: 1px solid #E7E9E0;
+  border-radius: 8px;
+  background: #FAF9F5;
+  color: #3F7B57;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.admin-section-refresh:hover {
+  background: #EDF3EA;
+}

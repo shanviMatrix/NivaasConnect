@@ -1434,3 +1434,78 @@
     margin-left: 0;
   }
 }
+
+/* Live data states: approval flow, refresh, paging */
+
+.security-dashboard button.security-live-label {
+  border: 0;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.security-dashboard button.security-live-label:hover {
+  background: #DDEDDB;
+}
+
+.security-dashboard .security-status-pending,
+.security-dashboard .security-status-denied {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 9px;
+  border-radius: 30px;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.security-dashboard .security-status-pending {
+  background: #FFF4DE;
+  color: #9A6512;
+}
+
+.security-dashboard .security-status-denied {
+  background: #FFF0EC;
+  color: #B94B3D;
+}
+
+.security-dashboard .security-status-pending span,
+.security-dashboard .security-status-denied span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.security-dashboard .security-row-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.security-dashboard .security-deny-btn {
+  border-color: #F0CFC7;
+  background: #FFF0EC;
+  color: #B94B3D;
+}
+
+.security-dashboard .security-deny-btn:hover {
+  border-color: #B94B3D;
+  background: #FFE3DC;
+}
+
+.security-dashboard .security-exit-btn:disabled,
+.security-dashboard .security-register-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+  transform: none;
+}
+
+.security-dashboard .security-form-field select:disabled {
+  cursor: wait;
+}
+
+.security-dashboard .security-load-more {
+  display: flex;
+  justify-content: center;
+  margin-top: 18px;
+}

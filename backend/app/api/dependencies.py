@@ -9,6 +9,15 @@ from app.core.config import settings
 
 bearer_scheme = HTTPBearer(auto_error=False)
 
+# An account can sign in only while it is active and, for a Security account,
+# while its guard is active too: marking a guard inactive locks them out
+# without deleting their login. Used with `user_accounts ua LEFT JOIN
+# security_guards g ON g.guard_id = ua.guard_id`.
+ACCOUNT_IS_ACTIVE_SQL = """
+    (ua.is_active
+     AND (ua.role <> 'Security' OR COALESCE(g.is_active, FALSE))) AS is_active
+"""
+
 
 async def get_current_user(
     request: Request,
@@ -46,10 +55,11 @@ async def get_current_user(
     async with request.app.state.db_pool.connection() as connection:
         async with connection.cursor(row_factory=dict_row) as cursor:
             await cursor.execute(
-                """
+                f"""
                 SELECT account_id, username, role,
-                       resident_id, guard_id, is_active
-                FROM user_accounts
+                       resident_id, ua.guard_id, {ACCOUNT_IS_ACTIVE_SQL}
+                FROM user_accounts ua
+                LEFT JOIN security_guards g ON g.guard_id = ua.guard_id
                 WHERE account_id = %s
                 """,
                 (account_id,),

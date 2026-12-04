@@ -814,3 +814,27 @@
     justify-content: center;
   }
 }
+
+/* Live data: payment states and errors */
+
+.paid-status.pending-status {
+  background: #FFF2DE;
+  color: #B87512;
+}
+
+.paid-status.failed-status {
+  background: #FBECE8;
+  color: #BB5544;
+}
+
+.maintenance-payment-method {
+  margin-top: 3px;
+  color: #92998F;
+  font-size: 11px;
+}
+
+.maintenance-message.maintenance-error {
+  margin-bottom: 18px;
+  background: #FBECE8;
+  color: #BB5544;
+}

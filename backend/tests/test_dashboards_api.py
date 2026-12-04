@@ -28,6 +28,7 @@ def test_admin_dashboard_returns_financial_and_society_metrics():
         expected_fields = {
             "total_apartments",
             "total_residents",
+            "occupied_apartments",
             "active_guards",
             "total_bills",
             "total_billed",
@@ -37,6 +38,7 @@ def test_admin_dashboard_returns_financial_and_society_metrics():
             "active_complaints",
             "resolved_complaints",
             "pending_visitors",
+            "visitors_inside",
             "visitors_today",
             "pending_bookings",
             "upcoming_events",
