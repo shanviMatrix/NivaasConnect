@@ -835,34 +835,6 @@ flowchart TB
 
 ---
 
-## 🧭 Engineering Notes & Future Work
-
-### Current design strengths
-
-- Clear frontend/backend/database separation.
-- SQL-first relational model with explicit constraints.
-- Resource-specific FastAPI routers and service modules.
-- Reusable frontend API client.
-- HttpOnly cookie-based JWT handling.
-- Role-aware and resource-aware endpoint dependencies.
-- Transactional resident approval workflow.
-- Database triggers for selected derived state and audit behavior.
-- Financial reporting view and reporting endpoints.
-
-### Potential next steps
-
-- Add broader automated integration tests for role isolation and transaction rollback.
-- Introduce a formal, versioned migration runner for all environments.
-- Add rate limiting and abuse protection to public authentication/registration endpoints.
-- Add CSRF protection appropriate to the cookie-based authentication model.
-- Add structured logging, metrics, and error monitoring.
-- Add pagination/filtering standards across all collection endpoints.
-- Review concurrency behavior for overlapping facility bookings at the database level.
-- Add CI checks for linting, tests, and frontend builds.
-- Containerize the backend and frontend for reproducible deployment.
-
----
-
 ## 👩‍💻 Project
 
 **NivaasConnect** — Full-Stack Society & Apartment Management Platform
